@@ -1,0 +1,59 @@
+{
+  "engine": "teavm-javac",
+  "what_it_is": "OpenJDK javac and the TeaVM ahead-of-time compiler, both compiled to WebAssembly GC by TeaVM itself, running in a Worker. Java source goes in, a WebAssembly module comes out, and that module runs in a second Worker.",
+  "upstream": {
+    "project": "https://github.com/konsoletyper/teavm-javac",
+    "licence": "Apache-2.0, with the javac part under GPLv2 with the Classpath Exception",
+    "latest_commit_at_build_time": "b89345ad Switch to stable TeaVM version, 2026-11-22",
+    "teaVM_version": "0.17.1",
+    "javac": "OpenJDK 21 sources",
+    "artifacts_taken_from": "https://teavm.org/playground/4/ (the playground build of that project, the same files its own page loads)"
+  },
+  "runtime_reported_by_a_compiled_program": {
+    "java.version": "21",
+    "os.name": "TeaVM",
+    "thread_name": "main",
+    "java_time": "works"
+  },
+  "files": [
+    {
+      "name": "compiler.wasm",
+      "bytes": 4858640,
+      "sha256": "f266a67498ca3ac190be2c447e509ca132494feac5061c4c7e8ddc8fc12c6cbd",
+      "patched": false,
+      "note": "javac and TeaVM in one module"
+    },
+    {
+      "name": "compiler.wasm-runtime.js",
+      "bytes": 17549,
+      "sha256": "82975b5e1ee8b97e563974b7906578892a12b1d6c9d7666b93e808884c7ecf91",
+      "patched": false,
+      "note": "TeaVM's WebAssembly GC loader; used for the compiler and for every program it builds"
+    },
+    {
+      "name": "compile-classlib-teavm.bin",
+      "bytes": 211757,
+      "sha256": "817006fbf6f7ab1ea06bda2474c51db436cefda35d9d6d259fe3534af4554b88",
+      "patched": true,
+      "upstream_bytes": 211542,
+      "upstream_sha256": "b97852e0294463ad1ab4854391b92d74bed421e8af34e024c9ee803d385a73c9",
+      "note": "the class library javac compiles against (java.base). Patch adds java/util/Scanner.class and java/util/InputMismatchException.class, both missing upstream."
+    },
+    {
+      "name": "runtime-classlib-teavm.bin",
+      "bytes": 2422195,
+      "sha256": "3d0920ff90f25a78f460285d284ef74e790ed5c87235cceb5e088af7e2ecbbe8",
+      "patched": true,
+      "upstream_bytes": 2440417,
+      "upstream_sha256": "9527cbab986c4f87cd64eb9eeaa73b44aa035484548103a4df18cea172e8138b",
+      "note": "the class library TeaVM compiles programs against. Patch replaces org/teavm/classlib/java/lang/TConsoleInputStream.class (upstream throws EOFException on every read) and adds TScanner.class and TInputMismatchException.class."
+    }
+  ],
+  "patch": {
+    "why": "TeaVM has no standard input: System.in reads throw java.io.EOFException and java.util.Scanner is absent from the class library. A Java playground that cannot read a line is not a Java playground.",
+    "sources": "engine/patch/src",
+    "build": "engine/patch/build.sh",
+    "archive_format": "a flat sequence of entries: uint16 name length, name, uint32 byte length, bytes, the whole file gzipped",
+    "reproduce": "engine/patch/README.md"
+  }
+}
